@@ -1,8 +1,8 @@
 use super::*;
 
-pub(super) fn get_first_sets(rules: &[Rule]) -> HashMap<String, FirstSet> {
+pub(super) fn get_first_sets(file: &File, rules: &[Rule]) -> HashMap<String, FirstSet> {
     let builder = FirstSetMapBuilder { rules };
-    builder.get_first_sets()
+    builder.get_first_sets(file)
 }
 
 struct FirstSetMapBuilder<'a> {
@@ -10,8 +10,8 @@ struct FirstSetMapBuilder<'a> {
 }
 
 impl FirstSetMapBuilder<'_> {
-    fn get_first_sets(self) -> HashMap<String, FirstSet> {
-        let mut out = self.get_a_map_of_each_nonterminal_to_the_empty_set();
+    fn get_first_sets(self, file: &File) -> HashMap<String, FirstSet> {
+        let mut out = Self::get_a_map_of_each_nonterminal_to_the_empty_set(file);
 
         loop {
             let DidChange(changed) = self.expand(&mut out);
@@ -21,11 +21,12 @@ impl FirstSetMapBuilder<'_> {
         }
     }
 
-    fn get_a_map_of_each_nonterminal_to_the_empty_set(&self) -> HashMap<String, FirstSet> {
+    fn get_a_map_of_each_nonterminal_to_the_empty_set(file: &File) -> HashMap<String, FirstSet> {
         let mut out = HashMap::new();
-        for name in self.get_nonterminal_names() {
+        // An enum with no variants has a declaration but no rules.
+        for nonterminal in &file.nonterminals {
             out.insert(
-                name.to_owned(),
+                nonterminal.name().to_owned(),
                 FirstSet {
                     terminals: Oset::new(),
                     contains_epsilon: false,
@@ -33,13 +34,6 @@ impl FirstSetMapBuilder<'_> {
             );
         }
         out
-    }
-
-    fn get_nonterminal_names(&self) -> Oset<&str> {
-        self.rules
-            .iter()
-            .map(|rule| rule.constructor_name.type_name())
-            .collect()
     }
 
     fn expand(&self, out: &mut HashMap<String, FirstSet>) -> DidChange {

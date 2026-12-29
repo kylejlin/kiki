@@ -3,6 +3,41 @@ use super::*;
 use crate::data::KikiErr;
 
 #[test]
+fn referenced_enum_without_variants() {
+    let src = "start Start
+        enum Empty {}
+        enum Start { Wrap(Empty) }
+        terminal Token { $A: () }";
+    assert!(matches!(
+        crate::generate(src),
+        Err(KikiErr::EmptyFirstSet(name)) if name == "Empty"
+    ));
+}
+
+#[test]
+fn unused_enum_without_variants() {
+    let src = "start Start
+        enum Start { Wrap($A) }
+        enum Empty {}
+        terminal Token { $A: () }";
+    assert!(matches!(
+        crate::generate(src),
+        Err(KikiErr::EmptyFirstSet(name)) if name == "Empty"
+    ));
+}
+
+#[test]
+fn recursive_nonterminal_without_a_base_case() {
+    let src = "start Start
+        enum Start { Loop(Start) }
+        terminal Token { $A: () }";
+    assert!(matches!(
+        crate::generate(src),
+        Err(KikiErr::EmptyFirstSet(name)) if name == "Start"
+    ));
+}
+
+#[test]
 fn lowercase_nonterminal() {
     let src = include_str!("../examples/should_fail/lowercase_nonterminal.kiki");
     let err = assert_src_fails_pre_machine_validation(src);

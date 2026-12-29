@@ -6,7 +6,7 @@ use pretty_assertions::assert_eq;
 #[test]
 fn balanced_parens() {
     let file = balanced_parens_input();
-    let actual = validated_ast_to_machine(&file);
+    let actual = validated_ast_to_machine(&file).unwrap();
     let expected = balanced_parens_expected_output();
     assert_eq!(actual, expected);
 }
@@ -186,7 +186,7 @@ pub fn balanced_parens_expected_output() -> Machine {
 #[test]
 fn balanced_parens_esoteric() {
     let file = balanced_parens_esoteric_input();
-    let actual = validated_ast_to_machine(&file);
+    let actual = validated_ast_to_machine(&file).unwrap();
     let expected = balanced_parens_esoteric_expected_output();
     assert_eq!(actual, expected);
 }
