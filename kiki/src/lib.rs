@@ -21,7 +21,7 @@ pub fn generate(src: &str) -> Result<RustSrc, KikiErr> {
         .map_err(|unexpected| unexpected_token_or_eof_to_kiki_err(unexpected.as_ref(), src))?;
     let ast: data::ast::File = cst.into();
     let validated = validate_ast(ast)?;
-    let machine = validated_ast_to_machine(&validated);
+    let machine = validated_ast_to_machine(&validated)?;
     let table = machine_to_table(&machine, &validated)?;
     Ok(table_to_rust(&table, &validated, src))
 }

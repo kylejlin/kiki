@@ -32,6 +32,8 @@ pub enum KikiErr {
     NonterminalEnumVariantNameClash(String, ByteIndex, ByteIndex),
     NonterminalEnumVariantSymbolSequenceClash(Vec<Symbol>, ByteIndex, ByteIndex),
     UndefinedNonterminal(String, ByteIndex),
+    /// The named nonterminal derives neither a leading terminal nor epsilon.
+    EmptyFirstSet(String),
     UndefinedTerminal(DollarlessTerminalName, ByteIndex),
     TableConflict(Box<TableConflictErr>),
 }

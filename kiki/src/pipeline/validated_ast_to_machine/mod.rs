@@ -1,6 +1,6 @@
 use crate::data::{
     machine::*, unnormalized_machine::UnnormalizedMachine, validated_file::*,
-    DollarlessTerminalName, Oset, Symbol,
+    DollarlessTerminalName, KikiErr, Oset, Symbol,
 };
 
 use std::collections::VecDeque;
@@ -9,10 +9,18 @@ use std::collections::{HashMap, HashSet};
 use crate::pipeline::normalize_machine::normalize_machine;
 
 /// Converts the AST to a finite state machine (FSM).
-pub fn validated_ast_to_machine(file: &File) -> Machine {
-    let builder = UnnormalizedMachineBuilder::new(file);
+pub fn validated_ast_to_machine(file: &File) -> Result<Machine, KikiErr> {
+    let context = ImmutContext::new(file);
+    for nonterminal in &file.nonterminals {
+        let first = &context.first_sets[nonterminal.name()];
+        if first.terminals.len() == 0 && !first.contains_epsilon {
+            return Err(KikiErr::EmptyFirstSet(nonterminal.name().to_owned()));
+        }
+    }
+
+    let builder = UnnormalizedMachineBuilder::new(context);
     let unnormalized = builder.build();
-    normalize_machine(unnormalized)
+    Ok(normalize_machine(unnormalized))
 }
 
 #[derive(Debug, Clone)]
@@ -40,9 +48,8 @@ struct FirstSet {
 #[derive(Debug, Clone)]
 struct AugmentedFirstSet(Oset<Lookahead>);
 
-impl UnnormalizedMachineBuilder<'_> {
-    fn new(file: &File) -> UnnormalizedMachineBuilder {
-        let context = ImmutContext::new(file);
+impl<'a> UnnormalizedMachineBuilder<'a> {
+    fn new(context: ImmutContext<'a>) -> Self {
         let start_state = context.get_start_state();
         UnnormalizedMachineBuilder {
             context,
@@ -56,7 +63,7 @@ impl UnnormalizedMachineBuilder<'_> {
 impl ImmutContext<'_> {
     fn new(file: &File) -> ImmutContext {
         let rules: Vec<Rule> = file.get_rules().collect();
-        let first_sets = get_first_sets(&rules);
+        let first_sets = get_first_sets(file, &rules);
         ImmutContext {
             start_nonterminal_name: file.start.clone(),
             rules,
